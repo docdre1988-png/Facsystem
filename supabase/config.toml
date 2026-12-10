@@ -1,0 +1,10 @@
+project_id = "el-sabrosito"
+[functions.fiscal-process]
+verify_jwt = false
+[functions.fiscal-reconcile]
+verify_jwt = false
+[functions.facturalo-webhook]
+verify_jwt = false
+[functions.admin-users]
+verify_jwt = false
+# Each function authenticates internally. The cron secret is not a user JWT.

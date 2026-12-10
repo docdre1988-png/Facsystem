@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+!.env.edge.example
+test-results/
+playwright-report/
+*.tsbuildinfo
+docs/vendor/
+.supabase/
+supabase/.temp/

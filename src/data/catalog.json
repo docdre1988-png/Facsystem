@@ -1,0 +1,247 @@
+[
+  {
+    "id": "40000000-0000-4000-8000-000000000001",
+    "category": "Chifa",
+    "name": "Lomo saltado",
+    "price_cents": 1600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000002",
+    "category": "Chifa",
+    "name": "Taper chifa",
+    "price_cents": 100,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000003",
+    "category": "Chifa",
+    "name": "Wantán media porción",
+    "price_cents": 600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000004",
+    "category": "Chifa",
+    "name": "Chaufa en trozos",
+    "price_cents": 1600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000005",
+    "category": "Chifa",
+    "name": "Tallarín en trozos",
+    "price_cents": 1600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000006",
+    "category": "Chifa",
+    "name": "Tortilla con arroz blanco",
+    "price_cents": 1500,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000007",
+    "category": "Chifa",
+    "name": "Sopa de pollo",
+    "price_cents": 1200,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000008",
+    "category": "Chifa",
+    "name": "Sopa wantán",
+    "price_cents": 1200,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000009",
+    "category": "Chifa",
+    "name": "Wantán frito",
+    "price_cents": 1200,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000010",
+    "category": "Chifa",
+    "name": "Arroz chaufa",
+    "price_cents": 1300,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000011",
+    "category": "Chifa",
+    "name": "Aeropuerto",
+    "price_cents": 1400,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000012",
+    "category": "Chifa",
+    "name": "Salvaje",
+    "price_cents": 1400,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000013",
+    "category": "Chifa",
+    "name": "Combinado",
+    "price_cents": 1600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000014",
+    "category": "Chifa",
+    "name": "Tallarín chifa",
+    "price_cents": 1500,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000015",
+    "category": "Chifa",
+    "name": "Chaufa con tortilla",
+    "price_cents": 1600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000016",
+    "category": "Chifa",
+    "name": "Pollo con verduras",
+    "price_cents": 1600,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000017",
+    "category": "Caldo",
+    "name": "Taper",
+    "price_cents": 100,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000018",
+    "category": "Caldo",
+    "name": "Presa chica",
+    "price_cents": 1300,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000019",
+    "category": "Caldo",
+    "name": "Presa mediana",
+    "price_cents": 1500,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000020",
+    "category": "Caldo",
+    "name": "Presa grande",
+    "price_cents": 1700,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000021",
+    "category": "Broaster",
+    "name": "Pecho con chaufa",
+    "price_cents": 1700,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000022",
+    "category": "Broaster",
+    "name": "Ala con chaufa",
+    "price_cents": 1300,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000023",
+    "category": "Broaster",
+    "name": "Pierna con chaufa",
+    "price_cents": 1500,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000024",
+    "category": "Gaseosas",
+    "name": "Inka Kola gordita 625 ml",
+    "price_cents": 500,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000025",
+    "category": "Gaseosas",
+    "name": "Inka Kola mediana 296 ml",
+    "price_cents": 300,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000026",
+    "category": "Gaseosas",
+    "name": "Inka Kola litro",
+    "price_cents": 700,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000027",
+    "category": "Gaseosas",
+    "name": "Inka Kola 600 ml",
+    "price_cents": 400,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000028",
+    "category": "Gaseosas",
+    "name": "Inka Kola litro y medio",
+    "price_cents": 900,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000029",
+    "category": "Gaseosas",
+    "name": "Inka Kola 3.0 L",
+    "price_cents": 1400,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000030",
+    "category": "Gaseosas",
+    "name": "Coca Cola mediana 296 ml",
+    "price_cents": 300,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000031",
+    "category": "Gaseosas",
+    "name": "Coca Cola litro",
+    "price_cents": 700,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000032",
+    "category": "Gaseosas",
+    "name": "Coca Cola 600 ml",
+    "price_cents": 400,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000033",
+    "category": "Gaseosas",
+    "name": "Coca Cola litro y medio",
+    "price_cents": 900,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000034",
+    "category": "Gaseosas",
+    "name": "Coca Cola 3.0 L",
+    "price_cents": 1400,
+    "active": true
+  },
+  {
+    "id": "40000000-0000-4000-8000-000000000035",
+    "category": "Gaseosas",
+    "name": "San Luis sin gas 750 ml",
+    "price_cents": 300,
+    "active": true
+  }
+]

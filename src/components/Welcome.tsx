@@ -1,0 +1,24 @@
+import { useState, type FormEvent } from 'react';
+import { ChefHat, Eye, EyeOff, LayoutDashboard, LockKeyhole, Mail, ShieldCheck, Sparkles, UtensilsCrossed, Wallet } from 'lucide-react';
+import * as api from '../lib/api';
+import { type Branch, type Role } from '../lib/domain';
+import { ErrorNotice } from './ui';
+import './welcome.css';
+
+export default function Welcome({ onLogin }: { onLogin: (branches: Branch[], name: string) => void }) {
+ const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function login(e:FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError('');try{if(!api.supabase)throw new Error('Conecta Supabase para iniciar una sesión real. Puedes explorar la práctica.');const {error}=await api.supabase.auth.signInWithPassword({email,password});if(error)throw new Error('Correo o contraseña incorrectos.');const m=await api.memberships();if(!m.branches.length)throw new Error('El usuario no tiene sedes asignadas.');onLogin(m.branches,m.name);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ const enter=(role:Role)=>onLogin(api.startPractice(role),role==='waiter'?'Ana · práctica':role==='admin'?'Alex · práctica':'Lucía · práctica');
+ return <div className="welcome">
+  <div className="welcome-ambient" aria-hidden="true"><i className="orbit orbit-one"/><i className="orbit orbit-two"/><i className="orbit orbit-three"/><span className="ember ember-one"/><span className="ember ember-two"/><span className="ember ember-three"/></div>
+  <header className="welcome-header"><a href="/" className="welcome-wordmark" aria-label="El Sabrosón, inicio"><img className="restaurant-logo header-restaurant-logo" src="/brand/el-sabroson.webp" alt="El Sabrosón · Chifa y Caldos" width="1536" height="1024" fetchPriority="high"/></a><span className="welcome-edition"><i/>EL BUEN SERVICIO EMPIEZA AQUÍ</span></header>
+  <main className="welcome-main">
+   <section className="welcome-story" aria-label="El Sabrosón Chifa y Caldos"><div className="story-copy"><span className="story-eyebrow"><Sparkles size={14}/>EL SABOR NOS UNE</span><h1>El sabor de siempre.<br/><em>Un nuevo ritmo.</em></h1><p>Tu salón, tu equipo y cada cuenta.<br/>Todo conectado para atender extraordinariamente bien.</p></div><div className="welcome-pillars"><span><UtensilsCrossed size={16}/>Pedidos al instante</span><i/><span><Wallet size={16}/>Cuentas en orden</span><i/><span><ShieldCheck size={16}/>Tu equipo conectado</span></div></section>
+   <section className="access-card" aria-labelledby="access-title"><div className="access-card-top"><span className="access-mark"><LockKeyhole size={20}/></span><span>ESPACIO DE TRABAJO</span><i/></div><h2 id="access-title">Un gran servicio<br/>comienza contigo<span>.</span></h2><p className="access-subtitle">Bienvenido a tu turno. Hagamos que cada visita cuente.</p>
+    <form onSubmit={e=>void login(e)}><label htmlFor="login-email">Correo electrónico</label><div className="access-input"><Mail size={17}/><input id="login-email" type="email" autoComplete="username" placeholder="tu.correo@restaurante.pe" value={email} onChange={e=>setEmail(e.target.value)} required/></div><div className="password-label"><label htmlFor="login-password">Contraseña</label><span>Acceso personal</span></div><div className="access-input"><LockKeyhole size={17}/><input id="login-password" type={visible?'text':'password'} autoComplete="current-password" placeholder="Ingresa tu contraseña" value={password} onChange={e=>setPassword(e.target.value)} required/><button type="button" aria-label={visible?'Ocultar contraseña':'Mostrar contraseña'} onClick={()=>setVisible(!visible)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>{error&&<ErrorNotice message={error}/>}<button className="access-submit" disabled={busy}>{busy?'Ingresando…':'Entrar a mi espacio'}<Sparkles size={17}/></button></form>
+    <div className="access-divider"><i/>O EXPLORA LA PRÁCTICA LOCAL<i/></div><div className="access-roles"><button onClick={()=>enter('cashier')}><span><Wallet size={22}/></span><b>Caja</b><small>Cobrar cuentas</small></button><button onClick={()=>enter('waiter')}><span><ChefHat size={22}/></span><b>Mozo</b><small>Tomar pedidos</small></button><button onClick={()=>enter('admin')}><span><LayoutDashboard size={22}/></span><b>Admin</b><small>Ver el negocio</small></button></div><p className="access-demo-note"><ShieldCheck size={14}/><span>Solo esta pestaña, sin conexión con otros perfiles. Para trabajar en equipo, ingresa con tu correo y contraseña.</span></p>
+   </section>
+  </main><footer className="welcome-footer"><span>EL SABROSÓN <i/> Hecho con pasión. Gestionado con cuidado.</span><span>CHIFA, CALDOS Y BUENOS MOMENTOS <b>✦</b></span></footer>
+ </div>;
+}
+

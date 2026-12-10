@@ -1,0 +1,43 @@
+-- Reproducible catalog from master plan V3. Fictitious branches and tables. No auth users/passwords.
+insert into public.companies(id,name) values ('10000000-0000-4000-8000-000000000001','El Sabrosito · DEMO') on conflict do nothing;
+insert into public.branches(id,company_id,name,code) values
+('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','Huaylas','S01'),
+('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','Fatima','S02'),
+('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','Tupac','S03') on conflict do nothing;
+insert into public.products(id,category,name,price_cents) values
+('40000000-0000-4000-8000-000000000001','Chifa','Lomo saltado',1600),
+('40000000-0000-4000-8000-000000000002','Chifa','Taper chifa',100),
+('40000000-0000-4000-8000-000000000003','Chifa','Wantán media porción',600),
+('40000000-0000-4000-8000-000000000004','Chifa','Chaufa en trozos',1600),
+('40000000-0000-4000-8000-000000000005','Chifa','Tallarín en trozos',1600),
+('40000000-0000-4000-8000-000000000006','Chifa','Tortilla con arroz blanco',1500),
+('40000000-0000-4000-8000-000000000007','Chifa','Sopa de pollo',1200),
+('40000000-0000-4000-8000-000000000008','Chifa','Sopa wantán',1200),
+('40000000-0000-4000-8000-000000000009','Chifa','Wantán frito',1200),
+('40000000-0000-4000-8000-000000000010','Chifa','Arroz chaufa',1300),
+('40000000-0000-4000-8000-000000000011','Chifa','Aeropuerto',1400),
+('40000000-0000-4000-8000-000000000012','Chifa','Salvaje',1400),
+('40000000-0000-4000-8000-000000000013','Chifa','Combinado',1600),
+('40000000-0000-4000-8000-000000000014','Chifa','Tallarín chifa',1500),
+('40000000-0000-4000-8000-000000000015','Chifa','Chaufa con tortilla',1600),
+('40000000-0000-4000-8000-000000000016','Chifa','Pollo con verduras',1600),
+('40000000-0000-4000-8000-000000000017','Caldo','Taper',100),
+('40000000-0000-4000-8000-000000000018','Caldo','Presa chica',1300),
+('40000000-0000-4000-8000-000000000019','Caldo','Presa mediana',1500),
+('40000000-0000-4000-8000-000000000020','Caldo','Presa grande',1700),
+('40000000-0000-4000-8000-000000000021','Broaster','Pecho con chaufa',1700),
+('40000000-0000-4000-8000-000000000022','Broaster','Ala con chaufa',1300),
+('40000000-0000-4000-8000-000000000023','Broaster','Pierna con chaufa',1500),
+('40000000-0000-4000-8000-000000000024','Gaseosas','Inka Kola gordita 625 ml',500),
+('40000000-0000-4000-8000-000000000025','Gaseosas','Inka Kola mediana 296 ml',300),
+('40000000-0000-4000-8000-000000000026','Gaseosas','Inka Kola litro',700),
+('40000000-0000-4000-8000-000000000027','Gaseosas','Inka Kola 600 ml',400),
+('40000000-0000-4000-8000-000000000028','Gaseosas','Inka Kola litro y medio',900),
+('40000000-0000-4000-8000-000000000029','Gaseosas','Inka Kola 3.0 L',1400),
+('40000000-0000-4000-8000-000000000030','Gaseosas','Coca Cola mediana 296 ml',300),
+('40000000-0000-4000-8000-000000000031','Gaseosas','Coca Cola litro',700),
+('40000000-0000-4000-8000-000000000032','Gaseosas','Coca Cola 600 ml',400),
+('40000000-0000-4000-8000-000000000033','Gaseosas','Coca Cola litro y medio',900),
+('40000000-0000-4000-8000-000000000034','Gaseosas','Coca Cola 3.0 L',1400),
+('40000000-0000-4000-8000-000000000035','Gaseosas','San Luis sin gas 750 ml',300) on conflict do nothing;
+insert into public.restaurant_tables(id,branch_id,label,seats) select ('30000000-0000-4000-8000-' || lpad((b*100+t)::text,12,'0'))::uuid, ('20000000-0000-4000-8000-00000000000'||b)::uuid, lpad(t::text,2,'0'), case when t>8 then 6 else 4 end from generate_series(1,3) b cross join generate_series(1,12) t on conflict do nothing;

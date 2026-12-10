@@ -1,0 +1,6 @@
+Original assets retrieved 2026-12-09, unchanged, to identify payment methods.
+Yape: https://www.yape.com.pe/
+Asset: https://www.yape.com.pe/images/components/component-25/logo.png
+Plin: https://plin.pe/
+Asset: https://plin.pe/wp-content/themes/plin/favicon/android-icon-192x192.png
+Marks belong to their respective owners. No affiliation or payment processing implied.
