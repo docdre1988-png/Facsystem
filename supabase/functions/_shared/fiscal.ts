@@ -1,15 +1,20 @@
-// Provider-independent fiscal engine. No imports from the browser; no live-mode escape hatch.
+// Provider-independent fiscal engine. No imports from the browser.
 export type State='PENDING'|'UNKNOWN'|'ACCEPTED'|'REJECTED'|'ACTION_REQUIRED';
+export type FiscalEnv='demo'|'production';
 export type FiscalResult={state:State;provider_id?:string;number?:string;evidence?:Record<string,unknown>;message?:string;http_status?:number;request_id?:string;links?:Record<string,string>;files?:Record<string,string>;retry_after?:number};
 export type Intent={id:string;mode:string;kind:string;state:string;provider_id?:string;payload?:Record<string,any>;mock_scenario?:string};
 export interface FiscalProvider { send(intent:Intent,payload:Record<string,unknown>):Promise<FiscalResult>; reconcile(intent:Intent,payload:Record<string,unknown>):Promise<FiscalResult> }
 export function validateMode(mode:string,token='') {
- if(mode==='production') throw new Error('Producción fiscal bloqueada en esta versión.');
- if(!['mock','demo'].includes(mode)) throw new Error('Modo fiscal no válido.');
+ if(!['mock','demo','production'].includes(mode)) throw new Error('Modo fiscal no válido.');
  if(mode==='demo'&&!token.startsWith('sk_test_')) throw new Error('DEMO requiere exclusivamente sk_test_.');
- if(mode==='mock'&&token.startsWith('sk_live_')) throw new Error('Token live no permitido.');
+ if(mode==='production'&&!token.startsWith('sk_live_')) throw new Error('Producción requiere exclusivamente sk_live_.');
+ if(mode!=='production'&&token.startsWith('sk_live_')) throw new Error('Token live no permitido fuera de producción.');
+ if(mode==='production'&&token.startsWith('sk_test_')) throw new Error('Token demo no permitido en producción.');
 }
-export function mapResponse(body:any,status=200):FiscalResult {
+export function isExpectedEnvironment(entorno:unknown,expectedMode:FiscalEnv) {
+ return expectedMode==='demo'?entorno==='demo':typeof entorno==='string'&&['prod','produccion'].includes(entorno);
+}
+export function mapResponse(body:any,status=200,expectedMode:FiscalEnv='demo'):FiscalResult {
  const data=body?.data; const id=data?.documento?.id;
  const base={http_status:status,request_id:body?.requestId,provider_id:typeof id==='string'?id:undefined,number:data?.documento?.serie&&data?.documento?.correlativo?`${data.documento.serie}-${data.documento.correlativo}`:undefined};
  if(status===402||status===403||status===401||status===422||status===409) {
@@ -20,8 +25,8 @@ export function mapResponse(body:any,status=200):FiscalResult {
   return {...base,state:'ACTION_REQUIRED',message};
  }
  if(status>=500||status===429) return {...base,state:'UNKNOWN',message:`Proveedor no confirmó la operación (HTTP ${status}). Consultar antes de reenviar.`};
- if(!data||data.entorno!=='demo'||!id) return {...base,state:'UNKNOWN',message:'Respuesta sin identidad o entorno verificable.'};
- const evidence={environment:data.entorno,provider_id:id,provider_state:data.estado,sunat:data.sunat??null,verified_at:new Date().toISOString(),source:'Facturalo API'};
+ if(!data||!isExpectedEnvironment(data.entorno,expectedMode)||!id) return {...base,state:'UNKNOWN',message:'Respuesta sin identidad o entorno verificable.'};
+ const evidence={environment:data.entorno,mode:expectedMode,provider_id:id,provider_state:data.estado,sunat:data.sunat??null,verified_at:new Date().toISOString(),source:'Facturalo API'};
  const result={...base,evidence,links:data.enlaces??{}};
  if(data.estado==='ACEPTADA'&&['ACEPTADA','OBSERVADA'].includes(data.sunat?.estado)&&typeof data.sunat?.codigo==='string'&&typeof data.sunat?.mensaje==='string') return {...result,state:'ACCEPTED',message:data.sunat.notas?.length?'Aceptado con observaciones. Revisar evidencia.':undefined};
  if(data.estado==='RECHAZADA'&&data.sunat?.estado==='RECHAZADA') return {...result,state:'REJECTED',message:`${data.sunat.codigo??''}: ${data.sunat.mensaje??'Rechazo del proveedor'}`};
@@ -40,8 +45,8 @@ export class MockProvider implements FiscalProvider {
  async reconcile(i:Intent):Promise<FiscalResult> {return this.accept(i);}
  private accept(i:Intent):FiscalResult {return {state:'ACCEPTED',provider_id:`mock-${i.id}`,number:`MOCK-${i.kind}-${i.id}`,evidence:{source:'SIMULACIÓN LOCAL',simulated:true,environment:'mock',verified_at:new Date().toISOString()},message:'Simulación completada. Sin envío ni aceptación real de SUNAT.'};}
 }
-export class FacturaloDemoProvider implements FiscalProvider {
- constructor(private token:string,private http:typeof fetch=fetch) {validateMode('demo',token);}
+export class FacturaloProvider implements FiscalProvider {
+ constructor(private token:string,private mode:FiscalEnv='demo',private http:typeof fetch=fetch) {validateMode(mode,token);}
  private async request(path:string,init:RequestInit={}) {
   const response=await this.http(`https://api.facturalo.pe/api/v3${path}`,{...init,headers:{Authorization:this.token,'Content-Type':'application/json',...init.headers},redirect:'error',signal:AbortSignal.timeout(18000)});
   const body=await response.json(); return {response,body};
@@ -49,12 +54,13 @@ export class FacturaloDemoProvider implements FiscalProvider {
  async verifyCompany(expectedRuc:string) {
   if(!/^\d{11}$/.test(expectedRuc)) throw new Error('Configura FACTURALO_COMPANY_RUC.');
   const {response,body}=await this.request('/empresa');
-  if(!response.ok||body?.data?.entorno!=='demo'||body?.data?.ruc!==expectedRuc) throw new Error('La empresa o el entorno del token no coincide.');
+  if(!response.ok||!isExpectedEnvironment(body?.data?.entorno,this.mode)||body?.data?.ruc!==expectedRuc) throw new Error('La empresa o el entorno del token no coincide.');
+  if(this.mode==='production'&&body?.data?.firma?.listaParaProduccion!==true) throw new Error('Alta PSE aún no está lista para producción en Facturalo.');
  }
  async send(i:Intent,payload:Record<string,unknown>):Promise<FiscalResult> {
   try {
    const {response,body}=await this.request('/documentos/enviar',{method:'POST',headers:{'Idempotency-Key':i.id,'X-Request-Id':i.id},body:JSON.stringify(payload)});
-   const result=mapResponse(body,response.status); const retry=response.headers.get('Retry-After');
+   const result=mapResponse(body,response.status,this.mode); const retry=response.headers.get('Retry-After');
    return {...result,request_id:response.headers.get('X-Request-Id')??result.request_id,retry_after:retry?(/^\d+$/.test(retry)?Number(retry):Math.max(5,Math.ceil((Date.parse(retry)-Date.now())/1000))):undefined};
   } catch {return {state:'UNKNOWN',message:'Timeout o fallo de conexión. La próxima ejecución consultará la petición antes de reenviar.'};}
  }
@@ -74,7 +80,7 @@ export class FacturaloDemoProvider implements FiscalProvider {
     // DEMO-only, administratively corrected payload: the provider explicitly
     // reports a failed insert, not a timeout or an issued document. Keep key.
     const client=(payload.documento as any)?.cliente;
-    const failedClientInsert=i.mode==='demo'&&query.response.ok&&query.body?.data?.documento===null
+    const failedClientInsert=this.mode==='demo'&&i.mode==='demo'&&query.response.ok&&query.body?.data?.documento===null
      &&p?.status===500&&p.correlationId===i.id&&p.idempotencyKey===i.id
      &&p.metodo==='POST'&&p.ruta==='/api/v3/documentos/enviar'
      &&client?.tipoDocumento==='0'&&client?.numeroDocumento==='0'
@@ -86,18 +92,21 @@ export class FacturaloDemoProvider implements FiscalProvider {
     if(!query.response.ok||!id) return {state:'UNKNOWN',message:'La consulta de la petición aún no identifica el documento. No se reenvía.'};
    }
    const {response,body}=await this.request(`/documentos/${encodeURIComponent(id!)}`);
-   const result=mapResponse(body,response.status);
+   const result=mapResponse(body,response.status,this.mode);
    if(result.provider_id&&result.provider_id!==id) return {state:'ACTION_REQUIRED',message:'La identidad de la respuesta no coincide.'};
    return result;
   } catch {return {state:'UNKNOWN',message:'No se pudo consultar el resultado. No se realizó otro envío.'};}
  }
+}
+export class FacturaloDemoProvider extends FacturaloProvider {
+ constructor(token:string,http:typeof fetch=fetch) {super(token,'demo',http);}
 }
 export function buildPayload(context:any,defaultBranchId?:string):Record<string,unknown> {
  const {document:d,sale,branch,company,reference}=context;
  if(d.kind==='NV') throw new Error('Las notas internas nunca se envían al proveedor.');
  if(d.kind==='03'&&sale.items.reduce((sum:number,i:any)=>sum+i.price_cents*i.quantity,0)>70000&&d.receiver?.tipoDocumento==='0')throw new Error('Por superar S/ 700, completa el documento y nombre del cliente.');
  const useDefault=!!defaultBranchId&&branch.id===defaultBranchId;
- if(d.mode==='demo'&&(!company.tax_confirmed||(!branch.provider_establishment&&!useDefault))) throw new Error('Confirma la tasa demo y configura el establecimiento antes de emitir.');
+ if(['demo','production'].includes(d.mode)&&(!company.tax_confirmed||(!branch.provider_establishment&&!useDefault))) throw new Error('Confirma la tasa fiscal y configura el establecimiento antes de emitir.');
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d.created_at));
  const taxRates=[...new Set(sale.items.map((i:any)=>i.tax_bps))];
  if(taxRates.length!==1) throw new Error('La venta mezcla tasas; requiere revisión.');
@@ -105,7 +114,7 @@ export function buildPayload(context:any,defaultBranchId?:string):Record<string,
  cliente:d.receiver?.tipoDocumento==='0'&&!d.receiver.numeroDocumento?{...d.receiver,numeroDocumento:'0'}:d.receiver,items:sale.items.map((i:any)=>({unidadMedida:'NIU',descripcion:i.name,cantidad:i.quantity,precioUnitario:i.price_cents/100,tipoIgv:'10'}))};
  if(d.kind==='07') {
   if(!reference||reference.state!=='ACCEPTED') throw new Error('Falta comprobante original aceptado.');
-  if(d.mode==='demo') {
+  if(d.mode!=='mock') {
    const parts=reference.number?.match(/^([BF][A-Z0-9]{3})-(\d{1,8})$/);
    if(!parts) throw new Error('La serie y correlativo original no son verificables.');
    doc.nota={documentoQueSeModifica:reference.kind==='01'?'FACTURA':'BOLETA',documentoQueSeModificaSerie:parts[1],documentoQueSeModificaCorrelativo:parts[2],tipoDeNotaDeCredito:'01',sustento:d.reason};

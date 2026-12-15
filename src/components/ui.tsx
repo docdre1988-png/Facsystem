@@ -1,10 +1,10 @@
 import { useEffect,useRef,type ReactNode } from 'react';
 import { AlertCircle,Check,Clock,LoaderCircle,ReceiptText,ShieldCheck,X } from 'lucide-react';
 import { type FiscalDocument,stateLabel } from '../lib/domain';
-export function Badge({doc}:{doc:FiscalDocument}){const ok=doc.state==='ACCEPTED';const Icon=ok?Check:['UNKNOWN','ACTION_REQUIRED','REJECTED'].includes(doc.state)?AlertCircle:doc.state==='NOT_REQUIRED'?ReceiptText:Clock;return <span className={`badge status-${doc.state.toLowerCase()}`}><Icon size={13}/>{doc.mode==='mock'&&ok?'Aceptación simulada':doc.mode==='demo'&&ok?'Aceptado · DEMO':stateLabel[doc.state]}</span>;}
+export function Badge({doc}:{doc:FiscalDocument}){const ok=doc.state==='ACCEPTED';const Icon=ok?Check:['UNKNOWN','ACTION_REQUIRED','REJECTED'].includes(doc.state)?AlertCircle:doc.state==='NOT_REQUIRED'?ReceiptText:Clock;const okLabel=doc.mode==='mock'?'Aceptación simulada':doc.mode==='demo'?'Aceptado · DEMO':'Aceptado · SUNAT';return <span className={`badge status-${doc.state.toLowerCase()}`}><Icon size={13}/>{ok?okLabel:stateLabel[doc.state]}</span>;}
 export function Empty({title,children}:{title:string;children?:ReactNode}){return <div className="empty"><span className="empty-icon"><ReceiptText size={30}/></span><h3>{title}</h3><p>{children}</p></div>;}
 export function Loading(){return <div className="loading" role="status"><LoaderCircle className="spin" size={24}/> Cargando información…</div>;}
-export function Mode({practice,mode}:{practice:boolean;mode:string}){return <span className={`mode ${practice?'practice':''}`}><ShieldCheck size={14}/>{practice?'PRÁCTICA · SIN GUARDAR':mode==='mock'?'FISCAL MOCK':'FACTURALO DEMO'}</span>;}
+export function Mode({practice,mode}:{practice:boolean;mode:string}){return <span className={`mode ${practice?'practice':''}`}><ShieldCheck size={14}/>{practice?'PRÁCTICA · SIN GUARDAR':mode==='mock'?'FISCAL MOCK':mode==='demo'?'FACTURALO DEMO':'PRODUCCIÓN SUNAT'}</span>;}
 export function Dialog({title,children,onClose,wide=false}:{title:string;children:ReactNode;onClose:()=>void;wide?:boolean}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current!;d.showModal();return()=>d.close();},[]);

@@ -1,5 +1,16 @@
 # Avance — El Sabrosito
 
+## Preparación de soporte a producción e IGV 10.5% — 15/12/2026
+- Documentado plan operativo de lanzamiento en `docs/ROADMAP_OPERATIVO.md`.
+- Agregada migración `202612150001_production_support.sql` y script `supabase/ACTIVAR_PRODUCCION.sql`: habilitan modo `'production'` (sin cambiar el entorno `'demo'` remoto todavía) y actualizan la tasa IGV confirmada por factura y Ficha RUC de SBOO HJ S.A.C.S (`20613461851`, Régimen MYPE Tributario) a `10.5%` (`tax_bps = 1050`).
+- Actualizados adaptador fiscal, runtime, webhook, frontend y pruebas para aislar `mock`, `demo` (`sk_test_`) y `production` (`sk_live_`) y exigir `Alta PSE` lista (`listaParaProduccion === true`) antes de operar en vivo.
+- Verificación local aprobada: `typecheck`, `lint`, `build` y **55/55 pruebas** (`database.test.ts`, `fiscal.test.ts`, `domain.test.ts`, `realtime.test.ts`). Pendiente despliegue a Supabase remoto, configuración de Huaylas/Túpac y Alta PSE en Facturalo.
+
+## Vercel conectado — 15/12/2026
+- Sitio https://sabrosonfacsystem.vercel.app comprobado: HTTP 200 y bundle con URL/clave pública correctas de Supabase.
+- APP_ORIGIN remoto actualizado a https://sabrosonfacsystem.vercel.app. Preflight de admin-users y fiscal-process devuelve 200 y permite ese origen exacto.
+- No se cambió el modo fiscal ni el token Facturalo. No se ejecutaron cobros o emisiones durante esta verificación. Falta comprobación del usuario autenticado desde el enlace publicado.
+
 ## Sincronización y concurrencia remota verificadas — 10/12/2026
 - Publicación Realtime ampliada y aplicada a pedidos, líneas, ventas, pagos, turnos, comprobantes, catálogo, sedes y accesos. Suscripciones sujetas a RLS para todas las sedes autorizadas, no solamente la sede seleccionada.
 - Caja, historial, detalle fiscal y resumen del administrador se actualizan automáticamente. Las ráfagas se agrupan; se realiza otra lectura si llegan eventos durante la consulta. Reconexión/foco y consulta de respaldo cada 15 segundos recuperan cambios perdidos. Se descartan lecturas anteriores al cambiar de sede.

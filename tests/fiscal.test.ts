@@ -1,5 +1,5 @@
 import { describe,it,expect,vi } from 'vitest';
-import { FacturaloDemoProvider,MockProvider,mapResponse,validateMode,verifySignature,retryDelay,buildPayload } from '../supabase/functions/_shared/fiscal';
+import { FacturaloDemoProvider,FacturaloProvider,MockProvider,mapResponse,validateMode,verifySignature,retryDelay,buildPayload } from '../supabase/functions/_shared/fiscal';
 const accepted={data:{estado:'ACEPTADA',entorno:'demo',documento:{id:'doc-1',serie:'B001',correlativo:'00000001'},sunat:{estado:'ACEPTADA',codigo:'0',mensaje:'Aceptado',notas:[]}}};
 const intent={id:'stable-key',mode:'demo',kind:'03',state:'UNKNOWN'};
 const response=(b:unknown,status=200,headers={})=>new Response(JSON.stringify(b),{status,headers});
@@ -60,9 +60,30 @@ describe('seguridad tributaria',()=>{
   ctx.company.tax_confirmed=true;ctx.branch.provider_establishment='provider-uuid';
   expect(buildPayload(ctx,'fatima')).toHaveProperty('establecimiento','provider-uuid');
  });
- it('bloquea producción y tokens live en demo',()=>{expect(()=>validateMode('production','sk_live_test')).toThrow();expect(()=>validateMode('demo','sk_live_test')).toThrow();expect(()=>validateMode('demo','sk_test_fake')).not.toThrow();});
+ it('aisla tokens y entornos entre mock, demo y producción',()=>{
+  expect(()=>validateMode('production','sk_live_test')).not.toThrow();
+  expect(()=>validateMode('production','sk_test_fake')).toThrow();
+  expect(()=>validateMode('demo','sk_live_test')).toThrow();
+  expect(()=>validateMode('mock','sk_live_test')).toThrow();
+  expect(()=>validateMode('demo','sk_test_fake')).not.toThrow();
+ });
  it('HTTP 200 sin evidencia no significa aceptación',()=>{expect(mapResponse({success:true},200).state).toBe('UNKNOWN');expect(mapResponse({data:{estado:'ACEPTADA',entorno:'demo',documento:{id:'1'}}}).state).toBe('UNKNOWN');});
- it('acepta solo con resultado y evidencia explícita del entorno correcto',()=>{expect(mapResponse(accepted).state).toBe('ACCEPTED');expect(mapResponse({data:{...accepted.data,entorno:'production'}}).state).toBe('UNKNOWN');});
+ it('acepta solo con resultado y evidencia explícita del entorno correcto',()=>{
+  expect(mapResponse(accepted,200,'demo').state).toBe('ACCEPTED');
+  expect(mapResponse({data:{...accepted.data,entorno:'prod'}},200,'demo').state).toBe('UNKNOWN');
+  expect(mapResponse({data:{...accepted.data,entorno:'demo'}},200,'production').state).toBe('UNKNOWN');
+  expect(mapResponse({data:{...accepted.data,entorno:'prod'}},200,'production').state).toBe('ACCEPTED');
+ });
+ it('producción exige Alta PSE lista y envía porcentajeIgv 10.5 con tax_bps 1050',async()=>{
+  const notReady=vi.fn().mockResolvedValue(response({data:{ruc:'20613461851',entorno:'prod',firma:{listaParaProduccion:false}}}));
+  await expect(new FacturaloProvider('sk_live_fake','production',notReady).verifyCompany('20613461851')).rejects.toThrow(/PSE/);
+  const ready=vi.fn().mockResolvedValue(response({data:{ruc:'20613461851',entorno:'prod',firma:{listaParaProduccion:true}}}));
+  await expect(new FacturaloProvider('sk_live_fake','production',ready).verifyCompany('20613461851')).resolves.toBeUndefined();
+  const payload=buildPayload({document:{kind:'01',mode:'production',created_at:'2026-12-15T18:00:00Z',receiver:{tipoDocumento:'6',numeroDocumento:'10449326615',denominacion:'CLIENTE'}},branch:{id:'huaylas',provider_establishment:'est-1'},company:{tax_confirmed:true},sale:{items:[{name:'Arroz chaufa',quantity:1,price_cents:1300,tax_bps:1050}]}});
+  expect((payload.documento as any).porcentajeIgv).toBe(10.5);
+  const credit=buildPayload({document:{kind:'07',mode:'production',created_at:'2026-12-15T18:00:00Z',receiver:{tipoDocumento:'6',numeroDocumento:'10449326615',denominacion:'CLIENTE'},reason:'Anulación'},reference:{kind:'01',state:'ACCEPTED',number:'F011-00000001'},branch:{id:'huaylas',provider_establishment:'est-1'},company:{tax_confirmed:true},sale:{items:[{name:'Arroz chaufa',quantity:1,price_cents:1300,tax_bps:1050}]}});
+  expect((credit.documento as any).nota.documentoQueSeModificaSerie).toBe('F011');
+ });
  it('no exige inventar CDR para conservar evidencia de aceptación',()=>{expect(mapResponse(accepted).state).toBe('ACCEPTED');expect(mapResponse(accepted).links?.cdr).toBeUndefined();});
  it('mapea resumen y proceso a pendiente',()=>{for(const estado of ['EN_PROCESO','PENDIENTE_RESUMEN'])expect(mapResponse({data:{...accepted.data,estado,sunat:null}}).state).toBe('PENDING');});
  it('rechazo y código 1033 requieren atención sin reemisión ciega',()=>{expect(mapResponse({data:{...accepted.data,estado:'RECHAZADA',sunat:{estado:'RECHAZADA',codigo:'2800',mensaje:'Rechazo'}}}).state).toBe('REJECTED');expect(mapResponse({data:{...accepted.data,estado:'NO_ENVIADA',sunat:{codigo:'1033'}}}).state).toBe('ACTION_REQUIRED');});

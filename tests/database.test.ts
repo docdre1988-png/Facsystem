@@ -13,7 +13,7 @@ async function root(){await db.exec('reset role');}
 async function rpc(name:string,args:any[]=[]){const r=await db.query<{v:any}>(`select public.${name}(${args.map((_,i)=>`$${i+1}`).join(',')}) as v`,args.map(a=>typeof a==='object'&&a!==null?JSON.stringify(a):a));return r.rows[0].v;}
 beforeAll(async()=>{
  await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to public;grant execute on function auth.uid() to public;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select on storage.objects to authenticated;");
- for(const file of ['202612090001_core.sql','202612090002_fiscal.sql','202612090003_storage_realtime.sql','202612100001_receiver_threshold.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8').replace('create extension if not exists pgcrypto;','-- built-in gen_random_uuid available in PostgreSQL'));
+ for(const file of ['202612090001_core.sql','202612090002_fiscal.sql','202612090003_storage_realtime.sql','202612100001_receiver_threshold.sql','202612150001_production_support.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8').replace('create extension if not exists pgcrypto;','-- built-in gen_random_uuid available in PostgreSQL'));
  await db.exec(readFileSync('supabase/seed.sql','utf8'));
  await db.exec(`insert into auth.users values('${cash}'),('${waiter}'),('${admin}');insert into public.profiles values('${cash}','Caja A'),('${waiter}','Mozo A'),('${admin}','Admin');insert into public.user_branches values('${cash}','${B}','cashier'),('${waiter}','${B}','waiter'),('${admin}','${B}','admin'),('${admin}','${B2}','admin');`);
 });
@@ -61,4 +61,26 @@ describe('PostgreSQL real embebido: RLS y transacciones (no Supabase remoto)',()
  it('solo admin autoriza nota de crédito, mantiene la venta y el pago',async()=>{await expect(rpc('request_credit_note',[doc,'Anulación de operación demo'])).rejects.toThrow(/permiso/);await user(admin);await rpc('request_credit_note',[doc,'Anulación de operación demo']);await expect(rpc('request_credit_note',[doc,'Duplicado de nota'])).rejects.toThrow();expect((await db.query('select * from public.sales')).rows).toHaveLength(2);});
  it('historial cuenta ventas únicas con notas y conversiones y respeta filtros',async()=>{await user(cash);const today=new Date(Date.now()-5*3600000).toISOString().slice(0,10);const f={from:today,to:today,branch_id:B,page:0};const h=await rpc('sales_history',[f,false]);expect(h.summary.count).toBe(2);expect(h.summary.total).toBe(8400);const b=await rpc('sales_history',[{...f,branch_id:B2},false]);expect(b.rows).toHaveLength(0);const x=await rpc('sales_history',[{...f,method:'Yape'},true]);expect(x.count).toBe(0);});
  it('cierre conserva fiscal pendiente y calcula diferencia con efectivo',async()=>{const result=await rpc('close_cash_shift',[shift,18400]);expect(result.expected_cents).toBe(18400);expect(result.difference_cents).toBe(0);expect((await db.query('select * from public.fiscal_documents')).rows.length).toBeGreaterThan(2);});
+ it('aplica IGV 10.5% (1050 bps) y aisla webhooks de producción y demo',async()=>{
+  await root();await db.exec('begin');
+  try{
+   expect((await db.query<{tax_bps:number}>('select tax_bps from public.companies')).rows[0]).toEqual({tax_bps:1050});
+   await db.query("update public.companies set fiscal_mode='production', tax_confirmed=true");
+   await user(cash);await rpc('open_cash_shift',[B,0]);
+   const o=await rpc('open_order',[B,null]);
+   await rpc('submit_command',[o,crypto.randomUUID(),[{product_id:items[0].product_id,quantity:1}]]);
+   const prodSale=await rpc('checkout_sale',[o,crypto.randomUUID(),[{method:'Visa',amount_cents:1300,received_cents:1300}],'01',{tipoDocumento:'6',numeroDocumento:'10449326615',denominacion:'CLIENTE PRUEBA'},'accepted']);
+   await root();
+   expect((await db.query<{tax_cents:number;tax_bps:number}>('select tax_cents,tax_bps from public.sale_items where sale_id=$1',[prodSale])).rows[0]).toEqual({tax_cents:124,tax_bps:1050});
+   const jobs=await rpc('claim_fiscal_jobs',[2]);
+   const prodJob=jobs.find((j:any)=>j.document.sale_id===prodSale);
+   expect(prodJob.document.mode).toBe('production');
+   await rpc('finish_fiscal_job',[prodJob.job.id,prodJob.job.lease_token,{state:'ACCEPTED',provider_id:'prod-doc-1',number:'F011-00000001',evidence:{environment:'prod'},files:{pdf:'p/pdf',xml:'p/xml'}},5]);
+   expect((await db.query<{status:string}>('select status from public.outbox_jobs where id=$1',[prodJob.job.id])).rows[0].status).toBe('ready');
+   await db.exec('savepoint webhook_mismatch');
+   await expect(rpc('receive_fiscal_webhook',['ev-prod-mismatch','prod-doc-1','hash1','demo'])).rejects.toThrow();
+   await db.exec('rollback to savepoint webhook_mismatch');
+   expect(await rpc('receive_fiscal_webhook',['ev-prod-ok','prod-doc-1','hash1','production'])).toBe(true);
+  }finally{await root();await db.exec('rollback');}
+ });
 });

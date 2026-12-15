@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'cashier' | 'waiter' | 'accountant';
 export type FiscalState = 'NOT_REQUIRED'|'QUEUED'|'SENDING'|'PENDING'|'UNKNOWN'|'ACCEPTED'|'REJECTED'|'ACTION_REQUIRED';
 export type DocumentKind = '03'|'01'|'NV'|'07';
-export type FiscalMode = 'mock'|'demo';
+export type FiscalMode = 'mock'|'demo'|'production';
 export type Product = {id:string;category:string;name:string;price_cents:number;active:boolean};
 export type Branch = {id:string;name:string;code:string;role:Role};
 export type Table = {id:string;branch_id:string;label:string;seats:number};

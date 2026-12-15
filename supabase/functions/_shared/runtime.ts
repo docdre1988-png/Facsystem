@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { buildPayload, FacturaloDemoProvider, MockProvider, retryDelay, validateMode, type FiscalResult } from './fiscal.ts';
+import { buildPayload, FacturaloProvider, MockProvider, retryDelay, validateMode, type FiscalEnv, type FiscalResult } from './fiscal.ts';
 export const admin=()=>createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
 export const cors={'Access-Control-Allow-Origin':Deno.env.get('APP_ORIGIN')??'http://localhost:5173','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'};
 export const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -37,8 +37,8 @@ export async function archiveFiles(db:ReturnType<typeof admin>,ctx:any,result:Fi
 export async function processJobs() {
  const db=admin(); const mode=Deno.env.get('FISCAL_MODE')??'mock'; const token=Deno.env.get('FACTURALO_TOKEN')??'';
  validateMode(mode,token);
- const provider=mode==='demo'?new FacturaloDemoProvider(token):new MockProvider();
- if(provider instanceof FacturaloDemoProvider) await provider.verifyCompany(Deno.env.get('FACTURALO_COMPANY_RUC')??'');
+ const provider=mode==='mock'?new MockProvider():new FacturaloProvider(token,mode as FiscalEnv);
+ if(provider instanceof FacturaloProvider) await provider.verifyCompany(Deno.env.get('FACTURALO_COMPANY_RUC')??'');
  const {data:jobs,error}=await db.rpc('claim_fiscal_jobs',{p_limit:2}); if(error) throw error;
  const outcomes=await Promise.all((jobs??[]).map(async (ctx:any)=>{
   let result:FiscalResult;
