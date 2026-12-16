@@ -1,5 +1,13 @@
 # Avance — El Sabrosito
 
+## Producción SUNAT activa en las 3 sedes — 16/12/2026
+- Alta PSE vigente en SUNAT para `SBOO HJ S.A.C.S` (RUC `20613461851`), Régimen MYPE Tributario con IGV `10.5%` (`tax_bps = 1050`).
+- Migración `202612150001_production_support.sql` aplicada, 3 establecimientos vinculados en `public.branches`, secretos de Edge Functions configurados en `FISCAL_MODE=production` (`sk_live_`) y `pg_cron` activo (`active: true`).
+- Verificación en vivo y consulta oficial de SUNAT (`ConsValiCpe.htm`) aprobadas en las tres sedes:
+  - Huaylas: `B011-00000001` válido ante SUNAT (PDF/XML/CDR archivados, IGV 10.50%).
+  - Fátima: `B012-00000001` válido ante SUNAT.
+  - Túpac: `B013-00000001` válido ante SUNAT.
+
 ## Preparación de soporte a producción e IGV 10.5% — 15/12/2026
 - Documentado plan operativo de lanzamiento en `docs/ROADMAP_OPERATIVO.md`.
 - Agregada migración `202612150001_production_support.sql` y script `supabase/ACTIVAR_PRODUCCION.sql`: habilitan modo `'production'` (sin cambiar el entorno `'demo'` remoto todavía) y actualizan la tasa IGV confirmada por factura y Ficha RUC de SBOO HJ S.A.C.S (`20613461851`, Régimen MYPE Tributario) a `10.5%` (`tax_bps = 1050`).
